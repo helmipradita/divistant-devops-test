@@ -29,9 +29,10 @@ override.tf.json
 infra/ansible/inventory.ini
 
 # Backups, database dumps & runtime uploads
-backups/
-uploads/
+/backups/
+/uploads/
 *.sql
+!backend/prisma/migrations/**/*.sql
 *.sql.gz
 *.dump
 *.tar.gz
