@@ -1,0 +1,50 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+backend/src/generated/
+
+# Environment, secrets & local credentials (Zero-Leak)
+.env
+.env.*
+!.env.example
+.secrets/
+*.pem
+*.key
+*.crt
+*.p12
+
+# Terraform & Ansible state / secret variables
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+override.tf
+override.tf.json
+*.retry
+infra/ansible/inventory.ini
+
+# Backups, database dumps & runtime uploads
+backups/
+uploads/
+*.sql
+*.sql.gz
+*.dump
+*.tar.gz
+*.sha256
+
+# Local session context & design tooling artifacts
+.context/
+.hallmark/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/*
+!.vscode/extensions.json
