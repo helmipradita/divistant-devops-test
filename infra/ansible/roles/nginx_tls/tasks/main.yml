@@ -1,0 +1,22 @@
+---
+- name: Create DevNotes host runtime directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "/opt/devnotes", owner: "deploy", group: "deploy", mode: "0755" }
+    - { path: "/etc/devnotes", owner: "root", group: "root", mode: "0755" }
+    - { path: "/etc/devnotes/secrets", owner: "root", group: "root", mode: "0700" }
+    - { path: "/var/backups/devnotes", owner: "deploy", group: "deploy", mode: "0750" }
+    - { path: "/var/log/devnotes", owner: "deploy", group: "deploy", mode: "0750" }
+
+- name: Tune vm.swappiness for predictable container performance
+  ansible.posix.sysctl:
+    name: vm.swappiness
+    value: "10"
+    state: present
+    sysctl_file: /etc/sysctl.d/99-devnotes.conf
+    reload: true

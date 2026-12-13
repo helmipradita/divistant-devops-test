@@ -1,0 +1,9 @@
+---
+- name: Schedule daily 02:00 UTC backup cron job for deploy user
+  ansible.builtin.cron:
+    name: "devnotes daily backup"
+    user: deploy
+    minute: "0"
+    hour: "2"
+    job: "test -x /opt/devnotes/scripts/backup.sh && /opt/devnotes/scripts/backup.sh >> /var/log/devnotes/backup.log 2>&1"
+    state: present

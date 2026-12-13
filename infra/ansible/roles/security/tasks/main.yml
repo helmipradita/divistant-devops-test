@@ -1,0 +1,161 @@
+---
+- name: Wait for cloud-init to finish before apt operations
+  ansible.builtin.command: cloud-init status --wait
+  changed_when: false
+  failed_when: false
+
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install security and utility packages
+  ansible.builtin.apt:
+    name:
+      - ufw
+      - fail2ban
+      - curl
+      - gnupg
+      - ca-certificates
+      - unzip
+      - jq
+      - git
+      - acl
+      - apt-transport-https
+    state: present
+
+- name: Create deploy group
+  ansible.builtin.group:
+    name: deploy
+    state: present
+
+- name: Create non-root deploy operator user
+  ansible.builtin.user:
+    name: deploy
+    group: deploy
+    groups: sudo
+    append: true
+    shell: /bin/bash
+    create_home: true
+
+- name: Allow deploy user passwordless sudo
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/90-deploy
+    content: "deploy ALL=(ALL) NOPASSWD:ALL\n"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: "visudo -cf %s"
+
+- name: Ensure /home/deploy/.ssh directory exists
+  ansible.builtin.file:
+    path: /home/deploy/.ssh
+    state: directory
+    owner: deploy
+    group: deploy
+    mode: "0700"
+
+- name: Copy SSH authorized_keys from ubuntu to deploy
+  ansible.builtin.copy:
+    src: /home/ubuntu/.ssh/authorized_keys
+    dest: /home/deploy/.ssh/authorized_keys
+    remote_src: true
+    owner: deploy
+    group: deploy
+    mode: "0600"
+
+- name: Check if 2 GB swapfile exists
+  ansible.builtin.stat:
+    path: /swapfile
+  register: swapfile_stat
+
+- name: Allocate 2 GB swapfile
+  ansible.builtin.command: fallocate -l 2G /swapfile
+  when: not swapfile_stat.stat.exists
+
+- name: Set swapfile permissions
+  ansible.builtin.file:
+    path: /swapfile
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Format swapfile
+  ansible.builtin.command: mkswap /swapfile
+  when: not swapfile_stat.stat.exists
+
+- name: Check active swap
+  ansible.builtin.command: swapon --show=NAME --noheadings
+  register: active_swap
+  changed_when: false
+
+- name: Enable swapfile
+  ansible.builtin.command: swapon /swapfile
+  when: "'/swapfile' not in active_swap.stdout"
+
+- name: Persist swapfile in /etc/fstab
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    regexp: '^/swapfile\s'
+    line: "/swapfile none swap sw 0 0"
+    state: present
+
+- name: Enforce SSH key-only authentication and disable root login
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/01-devnotes-hardening.conf
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+      PubkeyAuthentication yes
+      MaxAuthTries 4
+    owner: root
+    group: root
+    mode: "0644"
+    validate: "sshd -t -f %s"
+  notify: Restart ssh
+
+- name: Configure UFW default incoming deny
+  community.general.ufw:
+    direction: incoming
+    policy: deny
+
+- name: Configure UFW default outgoing allow
+  community.general.ufw:
+    direction: outgoing
+    policy: allow
+
+- name: Allow SSH, HTTP, and HTTPS through UFW
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop:
+    - "22"
+    - "80"
+    - "443"
+
+- name: Enable UFW firewall
+  community.general.ufw:
+    state: enabled
+
+- name: Configure Fail2ban SSH jail
+  ansible.builtin.copy:
+    dest: /etc/fail2ban/jail.d/sshd.local
+    content: |
+      [sshd]
+      enabled = true
+      port = ssh
+      maxretry = 5
+      findtime = 10m
+      bantime = 1h
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart fail2ban
+
+- name: Ensure Fail2ban service is enabled and started
+  ansible.builtin.service:
+    name: fail2ban
+    state: started
+    enabled: true

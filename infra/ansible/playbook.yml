@@ -1,0 +1,11 @@
+---
+- name: Harden and bootstrap DevNotes production host
+  hosts: devnotes
+  become: true
+  gather_facts: true
+
+  roles:
+    - security
+    - docker
+    - nginx_tls
+    - backup_cron
