@@ -1,0 +1,47 @@
+groups:
+  - name: devnotes_alerts
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Scrape target {{ $labels.job }} is down"
+          description: "Prometheus target {{ $labels.instance }} ({{ $labels.job }}) has been unreachable for 1 minute."
+
+      - alert: HighCPUUsage
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High host CPU utilization (> 85%)"
+          description: "Host CPU utilization exceeded 85% for 5 minutes."
+
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High host memory utilization (> 85%)"
+          description: "Available host memory dropped below 15% for 5 minutes."
+
+      - alert: LowDiskSpace
+        expr: (node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"}) * 100 < 15
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Low root filesystem disk space (< 15% free)"
+          description: "Root volume free space dropped below 15% for 5 minutes."
+
+      - alert: High5xxErrorRate
+        expr: sum(rate(devnotes_http_requests_total{status_code=~"5.."}[5m])) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated HTTP 5xx rate on DevNotes API"
+          description: "DevNotes API 5xx error rate exceeded 0.1 req/s over 5 minutes."
