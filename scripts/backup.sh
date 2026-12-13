@@ -37,11 +37,11 @@ trap cleanup EXIT
 
 echo "[1/5] Running pg_dump -Fc for database '${POSTGRES_DB}'..."
 docker compose exec -T postgres sh -c \
-  'pg_dump -U "$(cat /run/secrets/postgres_user)" -Fc "$POSTGRES_DB"' \
+  'pg_dump -U "$(cat /run/secrets/postgres_user)" -Fc "$POSTGRES_DB"' </dev/null \
   > "${STAGE_DIR}/db.dump"
 
 echo "[2/5] Archiving persistent /app/uploads volume..."
-docker compose exec -T backend tar -czf - -C /app/uploads . \
+docker compose exec -T backend tar -czf - -C /app/uploads . </dev/null \
   > "${STAGE_DIR}/uploads.tar.gz"
 
 DB_DUMP_BYTES="$(wc -c < "${STAGE_DIR}/db.dump" | tr -d ' ')"

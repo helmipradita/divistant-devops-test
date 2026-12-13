@@ -106,19 +106,20 @@ docker run -d --name "$DRILL_PG" \
   -e POSTGRES_DB=restore_check \
   postgres:17-alpine >/dev/null
 
-for _ in $(seq 1 30); do
-  if docker exec "$DRILL_PG" pg_isready -U drill -d restore_check >/dev/null 2>&1; then
+for _ in $(seq 1 40); do
+  if docker exec "$DRILL_PG" pg_isready -h 127.0.0.1 -U drill -d restore_check >/dev/null 2>&1 \
+    && docker exec "$DRILL_PG" psql -h 127.0.0.1 -U drill -d restore_check -c "SELECT 1;" >/dev/null 2>&1; then
     break
   fi
   sleep 1
 done
 
-docker exec -i "$DRILL_PG" pg_restore -U drill -d restore_check --no-owner --no-acl < "${WORK_DIR}/db.dump"
+docker exec -i "$DRILL_PG" pg_restore -h 127.0.0.1 -U drill -d restore_check --no-owner --no-acl < "${WORK_DIR}/db.dump"
 
 echo "[5/6] Comparing restored table row counts against live PostgreSQL..."
 LIVE_COUNTS="$(docker compose exec -T postgres sh -c \
-  'psql -U "$(cat /run/secrets/postgres_user)" -d "$POSTGRES_DB" -t -A -c "SELECT '\''users='\'' || count(*) FROM users UNION ALL SELECT '\''notes='\'' || count(*) FROM notes UNION ALL SELECT '\''attachments='\'' || count(*) FROM attachments ORDER BY 1;"')"
-RESTORED_COUNTS="$(docker exec "$DRILL_PG" psql -U drill -d restore_check -t -A -c \
+  'psql -U "$(cat /run/secrets/postgres_user)" -d "$POSTGRES_DB" -t -A -c "SELECT '\''users='\'' || count(*) FROM users UNION ALL SELECT '\''notes='\'' || count(*) FROM notes UNION ALL SELECT '\''attachments='\'' || count(*) FROM attachments ORDER BY 1;"' </dev/null)"
+RESTORED_COUNTS="$(docker exec "$DRILL_PG" psql -h 127.0.0.1 -U drill -d restore_check -t -A -c \
   "SELECT 'users=' || count(*) FROM users UNION ALL SELECT 'notes=' || count(*) FROM notes UNION ALL SELECT 'attachments=' || count(*) FROM attachments ORDER BY 1;")"
 
 echo "Live counts     : $(echo "$LIVE_COUNTS" | tr '\n' ' ')"
@@ -130,7 +131,7 @@ if [[ "$LIVE_COUNTS" != "$RESTORED_COUNTS" ]]; then
 fi
 
 echo "[6/6] Verifying restored upload file SHA-256 hashes..."
-FILE_ROWS="$(docker exec "$DRILL_PG" psql -U drill -d restore_check -t -A -F '|' -c \
+FILE_ROWS="$(docker exec "$DRILL_PG" psql -h 127.0.0.1 -U drill -d restore_check -t -A -F '|' -c \
   'SELECT "storedName", sha256 FROM attachments;')"
 VERIFIED_FILES=0
 while IFS='|' read -r stored_name expected_sha; do
