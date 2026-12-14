@@ -84,24 +84,24 @@ export function LoginPage() {
 
           <dl className="mt-8 border-t border-[#2E3138] divide-y divide-[#2E3138] max-w-md text-sm">
             <div className="py-3 flex items-center justify-between gap-4">
-              <dt className="text-[#9CA3AF]">Region</dt>
-              <dd className="font-mono-data text-[#ECEEF1]">AWS {meta.region}</dd>
+              <dt className="text-[#9CA3AF] shrink-0">Region</dt>
+              <dd className="min-w-0 text-right break-words font-mono-data text-[#ECEEF1]">AWS {meta.region}</dd>
             </div>
             <div className="py-3 flex items-center justify-between gap-4">
-              <dt className="text-[#9CA3AF]">Database</dt>
-              <dd className="font-mono-data text-[#ECEEF1]">{meta.database}</dd>
+              <dt className="text-[#9CA3AF] shrink-0">Database</dt>
+              <dd className="min-w-0 text-right break-words font-mono-data text-[#ECEEF1]">{meta.database}</dd>
             </div>
             <div className="py-3 flex items-center justify-between gap-4">
-              <dt className="text-[#9CA3AF]">Storage</dt>
-              <dd className="font-mono-data text-[#ECEEF1]">{meta.storage}</dd>
+              <dt className="text-[#9CA3AF] shrink-0">Storage</dt>
+              <dd className="min-w-0 text-right break-words font-mono-data text-[#ECEEF1]">{meta.storage}</dd>
             </div>
             <div className="py-3 flex items-center justify-between gap-4">
-              <dt className="text-[#9CA3AF]">Edge TLS</dt>
-              <dd className="text-[#ECEEF1]">{meta.edgeTls}</dd>
+              <dt className="text-[#9CA3AF] shrink-0">Edge TLS</dt>
+              <dd className="min-w-0 text-right break-words text-[#ECEEF1]">{meta.edgeTls}</dd>
             </div>
             <div className="py-3 flex items-center justify-between gap-4">
-              <dt className="text-[#9CA3AF]">Session</dt>
-              <dd className="text-[#ECEEF1]">{meta.authMode}</dd>
+              <dt className="text-[#9CA3AF] shrink-0">Session</dt>
+              <dd className="min-w-0 text-right break-words text-[#ECEEF1]">{meta.authMode}</dd>
             </div>
           </dl>
         </div>

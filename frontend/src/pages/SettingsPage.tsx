@@ -137,9 +137,12 @@ export function SettingsPage() {
                 ['S3 backup bucket', envData.s3BackupBucket],
                 ['Node.js runtime', envData.nodeVersion],
               ].map(([label, val]) => (
-                <div key={label} className="py-3 flex items-center justify-between gap-4">
-                  <dt className="text-[#9CA3AF]">{label}</dt>
-                  <dd className="font-mono-data text-xs sm:text-sm text-[#ECEEF1] text-right">
+                <div
+                  key={label}
+                  className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4"
+                >
+                  <dt className="text-[#9CA3AF] shrink-0">{label}</dt>
+                  <dd className="min-w-0 font-mono-data text-xs sm:text-sm text-[#ECEEF1] break-words sm:text-right">
                     {val}
                   </dd>
                 </div>
@@ -152,21 +155,27 @@ export function SettingsPage() {
           <section className="border border-[#2E3138] bg-[#191B1E] rounded-[4px] p-5">
             <h2 className="text-base font-medium text-[#ECEEF1]">Operator Account</h2>
             <dl className="mt-4 border-t border-[#2E3138] divide-y divide-[#2E3138] text-sm">
-              <div className="py-3 flex items-center justify-between gap-4">
-                <dt className="text-[#9CA3AF]">Username</dt>
-                <dd className="text-[#ECEEF1]">{user?.username || '—'}</dd>
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4">
+                <dt className="text-[#9CA3AF] shrink-0">Username</dt>
+                <dd className="min-w-0 break-words sm:text-right text-[#ECEEF1]">
+                  {user?.username || '—'}
+                </dd>
               </div>
-              <div className="py-3 flex items-center justify-between gap-4">
-                <dt className="text-[#9CA3AF]">Role</dt>
-                <dd className="text-[#ECEEF1]">{user?.role || 'Administrator'}</dd>
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4">
+                <dt className="text-[#9CA3AF] shrink-0">Role</dt>
+                <dd className="min-w-0 break-words sm:text-right text-[#ECEEF1]">
+                  {user?.role || 'Administrator'}
+                </dd>
               </div>
-              <div className="py-3 flex items-center justify-between gap-4">
-                <dt className="text-[#9CA3AF]">Session</dt>
-                <dd className="text-[#ECEEF1]">{user?.sessionType || 'JWT HttpOnly Cookie'}</dd>
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4">
+                <dt className="text-[#9CA3AF] shrink-0">Session</dt>
+                <dd className="min-w-0 break-words sm:text-right text-[#ECEEF1]">
+                  {user?.sessionType || 'JWT HttpOnly Cookie'}
+                </dd>
               </div>
-              <div className="py-3 flex items-center justify-between gap-4">
-                <dt className="text-[#9CA3AF]">Last sign-in</dt>
-                <dd className="font-mono-data text-xs text-[#ECEEF1]">
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4">
+                <dt className="text-[#9CA3AF] shrink-0">Last sign-in</dt>
+                <dd className="min-w-0 font-mono-data text-xs text-[#ECEEF1] break-words sm:text-right">
                   {formatUtcTimestamp(user?.lastLoginAt)}
                 </dd>
               </div>

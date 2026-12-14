@@ -64,7 +64,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `h-14 inline-flex items-center text-sm border-b-2 transition-none ${
+                    `h-14 inline-flex items-center whitespace-nowrap shrink-0 text-sm border-b-2 transition-none ${
                       isActive
                         ? 'border-[#6FA8E8] text-[#ECEEF1] font-medium'
                         : 'border-transparent text-[#9CA3AF] hover:text-[#ECEEF1]'
@@ -133,7 +133,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] border border-[#2E3138] bg-[#191B1E] text-xs text-[#ECEEF1] hover:border-[#4A4F5A] cursor-pointer"
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] border border-[#2E3138] bg-[#191B1E] text-xs text-[#ECEEF1] whitespace-nowrap shrink-0 hover:border-[#4A4F5A] cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5 lg:hidden" />
               <span>Sign out</span>

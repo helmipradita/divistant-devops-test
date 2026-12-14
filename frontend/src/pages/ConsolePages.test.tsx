@@ -20,6 +20,7 @@ describe('Console Pages (Status, Backups, Files, Settings & CommandPalette)', ()
 
   it('displays readiness probe and triggers DRILL_500 trace on /status', async () => {
     const user = userEvent.setup();
+    const fullSha = 'e021e19ef78a56f1d823775504877ee2d59125c2';
     vi.spyOn(api.status, 'ready').mockResolvedValue({
       status: 'ok',
       db: 'connected',
@@ -27,8 +28,8 @@ describe('Console Pages (Status, Backups, Files, Settings & CommandPalette)', ()
       uploadsWritable: true,
       uploadsBytes: 4800000,
       version: '1.4.0',
-      commitSha: 'a8f3c1d',
-      uptimeSeconds: 51720,
+      commitSha: fullSha,
+      uptimeSeconds: 26640,
       timestamp: '2026-04-12T08:15:42Z',
     });
     vi.spyOn(api.status, 'drill500').mockRejectedValue(
@@ -47,6 +48,9 @@ describe('Console Pages (Status, Backups, Files, Settings & CommandPalette)', ()
 
     expect(await screen.findByText('4 ms')).toBeInTheDocument();
     expect(screen.getByText('Connected')).toBeInTheDocument();
+    expect(screen.getByText('7h 24m')).toBeInTheDocument();
+    expect(screen.getByTitle(fullSha)).toHaveTextContent('e021e19');
+    expect(screen.getByTestId('readiness-json').textContent).toContain(fullSha);
     expect(screen.getByTestId('operator-badge')).toHaveTextContent('ops_tester');
 
     await user.click(screen.getByRole('button', { name: /Trigger 500 log/i }));

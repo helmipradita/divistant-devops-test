@@ -55,9 +55,13 @@ export function formatUptime(seconds: number): string {
     return '0s';
   }
   const whole = Math.floor(seconds);
-  const hours = Math.floor(whole / 3600);
+  const days = Math.floor(whole / 86400);
+  const hours = Math.floor((whole % 86400) / 3600);
   const mins = Math.floor((whole % 3600) / 60);
   const secs = whole % 60;
+  if (days > 0) {
+    return `${days}d ${hours}h`;
+  }
   if (hours > 0) {
     return `${hours}h ${mins}m`;
   }
@@ -65,4 +69,12 @@ export function formatUptime(seconds: number): string {
     return `${mins}m ${secs}s`;
   }
   return `${secs}s`;
+}
+
+export function formatShortSha(sha: string | null | undefined): string {
+  const value = sha?.trim();
+  if (!value) {
+    return 'local';
+  }
+  return /^[0-9a-f]{12,}$/i.test(value) ? value.slice(0, 7) : value;
 }

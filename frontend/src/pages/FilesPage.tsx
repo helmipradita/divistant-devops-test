@@ -142,23 +142,26 @@ export function FilesPage() {
 
       <section
         aria-label="Storage summary"
-        className="mt-6 grid grid-cols-1 sm:grid-cols-3 border border-[#2E3138] bg-[#191B1E] rounded-[4px] divide-y sm:divide-y-0 sm:divide-x divide-[#2E3138]"
+        className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-px border border-[#2E3138] bg-[#2E3138] rounded-[4px] overflow-hidden"
       >
-        <div className="p-4 sm:p-5">
+        <div className="bg-[#191B1E] p-4 sm:p-5 min-w-0">
           <div className="text-xs text-[#9CA3AF]">Stored files</div>
           <div className="mt-2 text-2xl font-mono-data text-[#ECEEF1]">
             {summary.totalFiles}
           </div>
         </div>
-        <div className="p-4 sm:p-5">
+        <div className="bg-[#191B1E] p-4 sm:p-5 min-w-0">
           <div className="text-xs text-[#9CA3AF]">Volume usage</div>
           <div className="mt-2 text-2xl font-mono-data text-[#ECEEF1]">
             {formatBytes(summary.totalBytes)}
           </div>
         </div>
-        <div className="p-4 sm:p-5">
+        <div className="bg-[#191B1E] p-4 sm:p-5 min-w-0">
           <div className="text-xs text-[#9CA3AF]">Mount path</div>
-          <div className="mt-2 text-xl sm:text-2xl font-mono-data text-[#6FA8E8] truncate">
+          <div
+            title={summary.mountPath}
+            className="mt-2 text-xl sm:text-2xl font-mono-data text-[#6FA8E8] truncate"
+          >
             {summary.mountPath}
           </div>
         </div>
@@ -247,7 +250,10 @@ export function FilesPage() {
                 <tbody className="divide-y divide-[#2E3138] text-sm">
                   {items.map((file) => (
                     <tr key={file.id} className="hover:bg-[#111214]">
-                      <td className="py-3.5 px-4 font-mono-data text-xs text-[#ECEEF1]">
+                      <td
+                        title={file.originalName}
+                        className="py-3.5 px-4 font-mono-data text-xs text-[#ECEEF1] max-w-[260px] truncate"
+                      >
                         {file.originalName}
                       </td>
                       <td className="py-3.5 px-4 text-[#C6CBD2]">

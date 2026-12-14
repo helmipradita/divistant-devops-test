@@ -146,25 +146,25 @@ export function BackupsPage() {
 
       <section
         aria-label="Backup retention policy"
-        className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-[#2E3138] bg-[#191B1E] rounded-[4px] divide-y sm:divide-y-0 sm:divide-x divide-[#2E3138]"
+        className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px border border-[#2E3138] bg-[#2E3138] rounded-[4px] overflow-hidden"
       >
-        <div className="p-4">
+        <div className="bg-[#191B1E] p-4 min-w-0">
           <div className="text-xs text-[#9CA3AF]">Schedule</div>
           <div className="mt-1.5 font-mono-data text-sm text-[#ECEEF1]">{policy.schedule}</div>
         </div>
-        <div className="p-4">
+        <div className="bg-[#191B1E] p-4 min-w-0">
           <div className="text-xs text-[#9CA3AF]">Local retention</div>
           <div className="mt-1.5 font-mono-data text-sm text-[#ECEEF1]">
             {policy.localRetentionDays} days
           </div>
         </div>
-        <div className="p-4">
+        <div className="bg-[#191B1E] p-4 min-w-0">
           <div className="text-xs text-[#9CA3AF]">Remote archive</div>
           <div className="mt-1.5 font-mono-data text-sm text-[#ECEEF1]">
             {policy.remoteArchive}
           </div>
         </div>
-        <div className="p-4">
+        <div className="bg-[#191B1E] p-4 min-w-0">
           <div className="text-xs text-[#9CA3AF]">Encryption &amp; check</div>
           <div className="mt-1.5 font-mono-data text-sm text-[#ECEEF1]">
             {policy.encryption}
@@ -325,7 +325,7 @@ export function BackupsPage() {
       <section className="mt-6 border border-[#2E3138] bg-[#191B1E] rounded-[4px] p-4 sm:p-5">
         <div className="text-xs text-[#9CA3AF] mb-2.5">Isolated restore drill command</div>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-3.5 py-2.5 rounded-[4px] border border-[#2E3138] bg-[#0B0C0E]">
-          <code className="font-mono-data text-xs text-[#ECEEF1] overflow-x-auto">
+          <code className="min-w-0 font-mono-data text-xs text-[#ECEEF1] overflow-x-auto">
             {drillCommand}
           </code>
           <button
