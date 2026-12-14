@@ -8,10 +8,10 @@ import { formatUtcTimestamp } from '../lib/format';
 type SettingsTab = 'account' | 'security' | 'environment';
 
 export function SettingsPage() {
-  const { user, handleAuthError } = useAuth();
+  const { user, logout, handleAuthError } = useAuth();
   const navigate = useNavigate();
 
-  const [tab, setTab] = useState<SettingsTab>('security');
+  const [tab, setTab] = useState<SettingsTab>('account');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -74,6 +74,11 @@ export function SettingsPage() {
     }
   };
 
+  const handleSignOut = async () => {
+    await logout();
+    navigate('/login');
+  };
+
   return (
     <div>
       <h1 className="text-2xl font-medium text-[#ECEEF1] display-heading">Settings</h1>
@@ -111,7 +116,11 @@ export function SettingsPage() {
       </div>
 
       {tab === 'environment' ? (
-        <section className="mt-6 border border-[#2E3138] bg-[#191B1E] rounded-[4px] p-5 max-w-3xl">
+        <section
+          role="tabpanel"
+          aria-label="Environment"
+          className="mt-6 border border-[#2E3138] bg-[#191B1E] rounded-[4px] p-5 max-w-3xl"
+        >
           <h2 className="text-base font-medium text-[#ECEEF1]">Runtime Environment</h2>
           {envError ? (
             <div className="mt-4">
@@ -150,38 +159,72 @@ export function SettingsPage() {
             </dl>
           )}
         </section>
-      ) : (
-        <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          <section className="border border-[#2E3138] bg-[#191B1E] rounded-[4px] p-5">
-            <h2 className="text-base font-medium text-[#ECEEF1]">Operator Account</h2>
-            <dl className="mt-4 border-t border-[#2E3138] divide-y divide-[#2E3138] text-sm">
-              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4">
-                <dt className="text-[#9CA3AF] shrink-0">Username</dt>
-                <dd className="min-w-0 break-words sm:text-right text-[#ECEEF1]">
-                  {user?.username || '—'}
-                </dd>
-              </div>
-              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4">
-                <dt className="text-[#9CA3AF] shrink-0">Role</dt>
-                <dd className="min-w-0 break-words sm:text-right text-[#ECEEF1]">
-                  {user?.role || 'Administrator'}
-                </dd>
-              </div>
-              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4">
-                <dt className="text-[#9CA3AF] shrink-0">Session</dt>
-                <dd className="min-w-0 break-words sm:text-right text-[#ECEEF1]">
-                  {user?.sessionType || 'JWT HttpOnly Cookie'}
-                </dd>
-              </div>
-              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4">
-                <dt className="text-[#9CA3AF] shrink-0">Last sign-in</dt>
-                <dd className="min-w-0 font-mono-data text-xs text-[#ECEEF1] break-words sm:text-right">
-                  {formatUtcTimestamp(user?.lastLoginAt)}
-                </dd>
-              </div>
-            </dl>
-          </section>
+      ) : tab === 'account' ? (
+        <section
+          role="tabpanel"
+          aria-label="Account"
+          className="mt-6 border border-[#2E3138] bg-[#191B1E] rounded-[4px] p-5 max-w-3xl"
+        >
+          <h2 className="text-base font-medium text-[#ECEEF1]">Operator Account</h2>
+          <p className="mt-1 text-xs text-[#9CA3AF]">
+            Active session identity loaded from <code className="font-mono-data">/api/auth/me</code>.
+          </p>
+          <dl className="mt-4 border-t border-[#2E3138] divide-y divide-[#2E3138] text-sm">
+            <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4">
+              <dt className="text-[#9CA3AF] shrink-0">Username</dt>
+              <dd className="min-w-0 break-words sm:text-right text-[#ECEEF1]">
+                {user?.username || '—'}
+              </dd>
+            </div>
+            <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4">
+              <dt className="text-[#9CA3AF] shrink-0">Role</dt>
+              <dd className="min-w-0 break-words sm:text-right text-[#ECEEF1]">
+                {user?.role || 'Administrator'}
+              </dd>
+            </div>
+            <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4">
+              <dt className="text-[#9CA3AF] shrink-0">Session</dt>
+              <dd className="min-w-0 break-words sm:text-right text-[#ECEEF1]">
+                {user?.sessionType || 'JWT HttpOnly Cookie'}
+              </dd>
+            </div>
+            <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4">
+              <dt className="text-[#9CA3AF] shrink-0">Account created</dt>
+              <dd className="min-w-0 font-mono-data text-xs text-[#ECEEF1] break-words sm:text-right">
+                {user?.createdAt ? formatUtcTimestamp(user.createdAt) : '—'}
+              </dd>
+            </div>
+            <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4">
+              <dt className="text-[#9CA3AF] shrink-0">Last sign-in</dt>
+              <dd className="min-w-0 font-mono-data text-xs text-[#ECEEF1] break-words sm:text-right">
+                {formatUtcTimestamp(user?.lastLoginAt)}
+              </dd>
+            </div>
+          </dl>
 
+          <div className="mt-5 pt-4 border-t border-[#2E3138] flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setTab('security')}
+              className="min-h-[40px] px-4 py-2 rounded-[4px] border border-[#2E3138] bg-[#111214] text-sm text-[#ECEEF1] hover:border-[#4A4F5A] cursor-pointer"
+            >
+              Manage password
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              className="min-h-[40px] px-4 py-2 rounded-[4px] border border-[#E56B63]/60 bg-[#2E1616] text-sm text-[#ECEEF1] hover:border-[#E56B63] cursor-pointer"
+            >
+              Sign out
+            </button>
+          </div>
+        </section>
+      ) : (
+        <div
+          role="tabpanel"
+          aria-label="Security"
+          className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6 items-start"
+        >
           <section className="border border-[#2E3138] bg-[#191B1E] rounded-[4px] p-5">
             <h2 className="text-base font-medium text-[#ECEEF1]">Change password</h2>
             <form onSubmit={(e) => void handleUpdatePassword(e)} className="mt-4 space-y-4">
@@ -269,6 +312,31 @@ export function SettingsPage() {
                 {savingPassword ? 'Updating...' : 'Update password'}
               </button>
             </form>
+          </section>
+
+          <section className="border border-[#2E3138] bg-[#191B1E] rounded-[4px] p-5">
+            <h2 className="text-base font-medium text-[#ECEEF1]">Session &amp; Secret Hygiene</h2>
+            <p className="mt-1 text-xs text-[#9CA3AF]">
+              Runtime authentication and credential safeguards enforced across the stack.
+            </p>
+            <dl className="mt-4 border-t border-[#2E3138] divide-y divide-[#2E3138] text-sm">
+              {[
+                ['Session cookie', 'HttpOnly JWT (SameSite=Lax)'],
+                ['Password hashing', 'bcrypt (10 rounds)'],
+                ['Secret delivery', 'Docker file-based (*_FILE)'],
+                ['Registration', 'Disabled (single operator)'],
+              ].map(([label, val]) => (
+                <div
+                  key={label}
+                  className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4"
+                >
+                  <dt className="text-[#9CA3AF] shrink-0">{label}</dt>
+                  <dd className="min-w-0 font-mono-data text-xs sm:text-sm text-[#ECEEF1] break-words sm:text-right">
+                    {val}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </section>
         </div>
       )}

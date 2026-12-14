@@ -152,7 +152,15 @@ describe('Console Pages (Status, Backups, Files, Settings & CommandPalette)', ()
       </MemoryRouter>,
     );
 
-    await user.type(await screen.findByLabelText('Current password'), 'old-secret-pass');
+    expect(await screen.findByText('Operator Account')).toBeInTheDocument();
+    expect(screen.queryByText('Change password')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Security' }));
+    expect(screen.queryByText('Operator Account')).not.toBeInTheDocument();
+    expect(await screen.findByText('Change password')).toBeInTheDocument();
+    expect(screen.getByText('Session & Secret Hygiene')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Current password'), 'old-secret-pass');
     await user.type(screen.getByLabelText('New password'), 'short');
     await user.type(screen.getByLabelText('Confirm new password'), 'short');
     await user.click(screen.getByRole('button', { name: 'Update password' }));
