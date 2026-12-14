@@ -3,15 +3,17 @@ name: Build, Test, and Deploy DevNotes
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
-  group: prod-deploy
-  cancel-in-progress: false
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  verify:
-    name: Verify Backend, Frontend & Terraform
+  verify-backend:
+    name: Verify Backend (NestJS + Prisma)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,6 +23,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
 
       - name: Install, generate, typecheck, test, and build backend
         working-directory: backend
@@ -31,6 +35,20 @@ jobs:
           npm run test
           npm run build
 
+  verify-frontend:
+    name: Verify Frontend (React + Vite)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
       - name: Install, typecheck, test, and build frontend
         working-directory: frontend
         run: |
@@ -39,23 +57,29 @@ jobs:
           npm run test
           npm run build
 
+  verify-infra:
+    name: Verify Infra (Terraform + Scripts)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: "1.16.1"
           terraform_wrapper: false
 
-      - name: Validate Terraform formatting and configuration
-        working-directory: infra/terraform
+      - name: Validate Terraform and operational shell scripts
         run: |
-          terraform fmt -check
-          terraform init -backend=false
-          terraform validate
+          terraform -chdir=infra/terraform fmt -check
+          terraform -chdir=infra/terraform init -backend=false
+          terraform -chdir=infra/terraform validate
+          bash -n scripts/*.sh
 
-  build-and-push:
-    name: Build & Push Images to GHCR
-    needs: verify
-    if: github.ref == 'refs/heads/main'
+  build-backend:
+    name: Build Backend Image
+    needs: [verify-backend]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -68,30 +92,53 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push backend image
+      - name: Build (PR) or build & push (main) backend image
         uses: docker/build-push-action@v6
         with:
           context: ./backend
-          push: true
+          push: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
           tags: |
             ghcr.io/helmipradita/devnotes-backend:${{ github.sha }}
             ghcr.io/helmipradita/devnotes-backend:latest
           labels: |
             org.opencontainers.image.source=https://github.com/helmipradita/divistant-devops-test
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=backend
+          cache-to: ${{ (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') && 'type=gha,mode=max,scope=backend' || '' }}
 
-      - name: Build and push frontend image
+  build-frontend:
+    name: Build Frontend Image
+    needs: [verify-frontend]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build (PR) or build & push (main) frontend image
         uses: docker/build-push-action@v6
         with:
           context: ./frontend
-          push: true
+          push: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
           build-args: |
             VITE_GRAFANA_URL=https://divistant-grafana.helmipradita.dev
           tags: |
@@ -99,14 +146,17 @@ jobs:
             ghcr.io/helmipradita/devnotes-frontend:latest
           labels: |
             org.opencontainers.image.source=https://github.com/helmipradita/divistant-devops-test
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=frontend
+          cache-to: ${{ (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') && 'type=gha,mode=max,scope=frontend' || '' }}
 
   deploy:
     name: Deploy to AWS EC2 via SSH
-    needs: build-and-push
-    if: github.ref == 'refs/heads/main'
+    needs: [verify-infra, build-backend, build-frontend]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    concurrency:
+      group: prod-deploy
+      cancel-in-progress: false
     permissions:
       contents: read
       packages: read
