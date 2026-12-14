@@ -9,7 +9,7 @@ Automated compressed backup, off-site encrypted S3 storage, strict retention lif
 | **PostgreSQL 17 Database** | `pg_dump -Fc` (`db.dump`) | Binary custom format enables built-in compression, parallel restore, and selective table recovery without plain-SQL bloat. |
 | **Uploaded Attachments** | `tar -czf` of `/app/uploads` (`uploads.tar.gz`) | Preserves file structure cleanly while deduplicating metadata overhead inside a single gzip bundle (`<snapshotId>.tar.gz`). |
 | **Integrity Verification** | `sha256sum` + `manifest.json` | Guarantees archive integrity before any restore attempt and feeds [`GET /api/backups`](../backend/src/backups/backups.service.ts) and `POST /api/backups/:snapshotId/verify`. |
-| **Automation Schedule** | Daily `02:00 UTC` host cron (`backup_cron` role) | Provisioned idempotently by Ansible to run `/opt/devnotes/scripts/backup.sh` and prune local archives older than 3 days. |
+| **Automation Schedule** | Daily `02:00 UTC` host cron (`backup_cron` role) | Provisioned idempotently by Ansible to run `/opt/devnotes/scripts/backup.sh` and prune local archives older than 3 days (confirmed live via scheduled `2026-12-14T0200Z` S3 snapshot and `/backups` ledger). |
 | **Off-Site Retention** | AWS S3 `SSE-S3` AES-256 (`14d` Lifecycle Expiration) | Authenticated exclusively via EC2 **IAM Instance Profile** (zero static AWS keys on host); balances immediate 3-day local rollbacks with bounded 14-day cloud cost. |
 
 ## 2. Disaster Recovery & Restore Drill Flow
@@ -25,7 +25,7 @@ flowchart TD
   Hash -->|Yes| IsoDB["Restore into Isolated postgres:17-alpine + /tmp Dir"]
   Hash -->|No| Abort["Abort & Alert Operator"]
   IsoDB --> Compare["Compare Live vs Restored Row Counts & Attachment SHA-256"]
-  Compare --> Cleanup["Remove Temp Container & Temp Directory"]
+  Compare --> Cleanup["Remove Temp Container + Anonymous Volumes (docker rm -fv) & /tmp Dir"]
 ```
 
 ## 3. Verified Live Restore Drill Output (AWS Production)

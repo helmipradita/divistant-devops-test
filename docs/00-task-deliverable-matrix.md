@@ -28,7 +28,7 @@ Checklist pemetaan langsung seluruh **Tasks (1–5)** dan **Deliverables (1–4)
 - [x] **Penjelasan Skenario Production:** Tersedia lengkap di `docs/04-task4-monitoring-logging.md` (alerting thresholds, SLI/SLO, incident triage flow, retention, dan horizontal scaling strategy).
 
 ### 5. CI/CD Pipeline
-- [x] **Otomasi Build, Test & Deploy:** `.github/workflows/deploy.yml` (lint, typecheck, unit tests FE/BE, Terraform format/validate -> build & push multi-stage image ke GHCR -> SSH deploy via `scripts/deploy.sh` + Prisma migrate -> live `smoke-test.sh` & auto-rollback).
+- [x] **Otomasi Build, Test & Deploy:** [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) (parallel `verify-backend`, `verify-frontend`, `verify-infra` (`terraform fmt/validate` + `bash -n`) -> parallel Docker builds on PR & `main` -> immutable `:sha` push ke GHCR on `main` -> SSH deploy via [`scripts/deploy.sh`](../scripts/deploy.sh) + Prisma migrate -> live `smoke-test.sh` & auto-rollback).
 
 ---
 

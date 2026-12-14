@@ -15,6 +15,13 @@ Reproducible AWS provisioning and Ubuntu 24.04 LTS host configuration for **DevN
 | [`terraform/budget.tf`](terraform/budget.tf) | Monthly AWS Budgets threshold alerts (`25%`, `50%`, `75%` of `$100` limit) |
 | [`ansible/playbook.yml`](ansible/playbook.yml) | Idempotent host bootstrap across `security`, `docker`, `nginx_tls`, and `backup_cron` roles |
 
+```mermaid
+flowchart LR
+  TF["Terraform (VPC, SG, S3, IAM, EC2, EIP, Budgets)"] -->|"Public Elastic IP"| CF["Cloudflare DNS Only (A Records)"]
+  CF --> ANS["Ansible Playbook (security, docker, nginx_tls, backup_cron)"]
+  ANS -->|"deploy user + Docker + 02:00 UTC Cron"| HOST["Hardened Ubuntu 24.04 EC2 Host"]
+```
+
 ## Quick Usage
 
 ```bash

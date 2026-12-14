@@ -46,7 +46,16 @@ npm run build
 
 ## Multi-Stage Non-Root Container
 
-`backend/Dockerfile` builds a multi-stage `node:22-alpine` image running as non-root `uid 1001` (`devnotes`). On container startup, `docker-entrypoint.sh` executes `npx prisma migrate deploy`, runs the idempotent `dist/prisma/seed.js` script, and starts `node dist/src/main.js`.
+[`Dockerfile`](Dockerfile) builds a multi-stage `node:22-alpine` image running as non-root `uid 1001` (`devnotes`). On container startup, [`docker-entrypoint.sh`](docker-entrypoint.sh) executes `./node_modules/.bin/prisma migrate deploy`, runs the idempotent `node dist/prisma/seed.js` script, and starts `exec node dist/src/main.js`.
+
+```mermaid
+flowchart LR
+  Entry["docker-entrypoint.sh (uid 1001)"] -->|"prisma migrate deploy"| DB["PostgreSQL 17"]
+  Entry -->|"seed.js (from /run/secrets/*)"| DB
+  Entry -->|"exec node dist/src/main.js"| API["NestJS REST API (:3000)"]
+  API -->|"/api/files/*"| VOL["/app/uploads Volume"]
+  API -->|"/metrics & JSON logs"| OBS["Prometheus + Alloy/Loki"]
+```
 
 ```bash
 docker build -t devnotes-backend:local .

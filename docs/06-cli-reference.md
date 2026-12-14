@@ -34,6 +34,9 @@ ansible-playbook -i inventory.ini playbook.yml
 ## 3. Secrets, TLS & Compose Stack
 
 ```bash
+# SSH into EC2 as the non-root deploy operator (/opt/devnotes & .env 0640 are owned by deploy:deploy)
+ssh -i ~/.ssh/<your-ed25519-key> deploy@<ec2-public-ip>
+
 # Initialize /etc/devnotes/secrets/ (0700/0600) with zero hardcoded defaults
 sudo /opt/devnotes/scripts/init-secrets.sh --dir /etc/devnotes/secrets --auto
 
@@ -46,6 +49,14 @@ docker compose up -d --build
 docker compose ps
 docker compose logs --tail 50 backend nginx
 ./scripts/smoke-test.sh --base-url https://divistant.helmipradita.dev --grafana-url https://divistant-grafana.helmipradita.dev
+```
+
+```bash
+# Optional: run full production stack locally over HTTP (without TLS)
+cp .env.example .env
+# Set APP_DOMAIN=localhost, GRAFANA_DOMAIN=grafana.localhost, HTTP_PORT=8088, FORCE_HTTP=true, COOKIE_SECURE=false
+./scripts/init-secrets.sh --dir ./.secrets --auto
+docker compose up -d --build
 ```
 
 ## 4. Backup & Isolated Restore Drill
@@ -77,9 +88,10 @@ docker compose exec -T nginx nginx -t
 {service="nginx"} | json | status >= 500
 ```
 
-## 6. Backend & Frontend Verification Gates
+## 6. Backend, Frontend & Script Verification Gates
 
 ```bash
 cd backend && npm run prisma:generate && npm run typecheck && npm run test && npm run build
 cd ../frontend && npm run typecheck && npm run test && npm run build
+cd .. && bash -n scripts/*.sh
 ```

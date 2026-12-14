@@ -39,6 +39,8 @@ Strictly flat architectural hairline surfaces with `4px` corner radius (`ROUND_F
 
 1. **Zero Hardcoded Operator Credentials (`/login`):** Although the Stitch concept wireframe illustrates a sample session input, the implemented frontend **must** use neutral empty inputs (`placeholder="Enter username"`, `placeholder="Enter password"`) with zero pre-filled or displayed credentials, and the topbar operator chip renders the authenticated username dynamically from `GET /api/auth/me`.
 2. **Infrastructure Naming Consistency:** Seed runbooks and copy reflect **Nginx + Certbot Let's Encrypt** TLS termination and `ap-southeast-2` infrastructure matching this repository's stack.
+3. **Full-SHA & Responsive Grid Refinements (`/status`, `/backups`, `/files`):** Summary metric strips use flat `gap-px bg-[#2E3138]` hairline cells. On `/status`, cards use a vertical 2-row layout (label + status/`v<version>` + 7-char short commit pill via `formatShortSha` on row 1, `whitespace-nowrap` reading on row 2) with full 40-char SHA preserved in hover tooltips and the wrapped JSON panel.
+4. **Dedicated Settings Panels (`/settings`):** The **Account**, **Security**, and **Environment** tabs render separate `role="tabpanel"` views (`Operator Account` with `Manage password` / `Sign out` actions, `Change password` alongside read-only `Session & Secret Hygiene`, and `Runtime Environment` metadata).
 
 ## 4. Responsive Breakpoints & Approved Stitch Screen Matrix (14 Screens)
 

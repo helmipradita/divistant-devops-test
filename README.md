@@ -19,9 +19,10 @@ Production-grade DevOps reference implementation built for the **Divistant DevOp
 
 ```mermaid
 flowchart LR
-  Dev["Developer (git push main)"] -->|"Lint, Test, Build, TF Validate"| GHA["GitHub Actions"]
-  GHA -->|"Push Immutable :sha Images"| GHCR["ghcr.io/helmipradita/*"]
-  GHA -->|"SSH + scripts/deploy.sh"| EC2
+  Dev["Developer (Push / Pull Request)"] -->|"Parallel Verify (BE, FE, TF, Shell)"| GHA["GitHub Actions CI"]
+  GHA -->|"Build & Verify Docker Images (PR + main)"| BUILD["Docker Buildx (FE + BE)"]
+  BUILD -->|"On main Only: Push :sha Images"| GHCR["ghcr.io/helmipradita/*"]
+  GHCR -->|"SSH + scripts/deploy.sh"| EC2
 
   User["Operator Browser"] -->|"DNS Only A Records"| CF["Cloudflare DNS (helmipradita.dev)"]
   CF -->|"TCP 80/443"| Edge["Nginx 1.27 + Certbot TLS"]
@@ -31,7 +32,7 @@ flowchart LR
     Edge -->|"/api/* & /metrics"| API["Backend (NestJS 12 + Prisma 7, uid 1001)"]
     API --> PG["PostgreSQL 17 (:5432)"]
     API --> VOL["/app/uploads Persistent Volume"]
-    Edge -->|"devnotes-grafana.*"| GRAF["Grafana (:3000)"]
+    Edge -->|"divistant-grafana.*"| GRAF["Grafana (:3000)"]
 
     EXP["node / cadvisor / postgres / nginx Exporters"] --> PROM["Prometheus (:9090, 15d)"]
     API --> PROM
@@ -59,7 +60,7 @@ flowchart LR
 | **Application Stack** | React 19 + Vite 8 + Tailwind CSS 4; NestJS 12 + Prisma 7 + PostgreSQL 17 | Minimal multi-stage non-root Alpine images (`uid 101` frontend, `uid 1001` backend), transactional database migrations (`prisma migrate deploy`), Swagger OpenAPI, and `/metrics` + Winston `requestId` correlation. |
 | **Backup & DR** | `scripts/backup.sh` + `scripts/restore-drill.sh` -> S3 (`SSE-S3 AES-256`) | Compressed `pg_dump -Fc` + gzip `/app/uploads` + SHA-256 manifest, 3-day local retention, 14-day S3 lifecycle cleanup, and reproducible isolated PostgreSQL 17 restore verification. |
 | **Observability** | Prometheus + 4 Exporters + Grafana Alloy + Loki + Grafana | Single-pane metrics and log triage covering Linux host, containers, Nginx edge, PostgreSQL internals, and application `requestId` traces. |
-| **CI/CD** | GitHub Actions -> GHCR -> SSH [`scripts/deploy.sh`](scripts/deploy.sh) | Enforces test/build/Terraform validation before pushing immutable `:sha` images, executes remote live smoke tests, and automatically rolls back on probe failure. |
+| **CI/CD** | GitHub Actions -> GHCR -> SSH [`scripts/deploy.sh`](scripts/deploy.sh) | Parallel verification & Docker build checks on every PR and push; on `main`, pushes immutable `:sha` images, runs live HTTPS smoke tests, and rolls back automatically on probe failure. |
 
 ---
 
@@ -84,6 +85,24 @@ flowchart LR
 - [`observability/README.md`](observability/README.md) — Nginx TLS templates, Prometheus scrape/alert rules, Loki, Alloy, Grafana provisioning
 - [`scripts/README.md`](scripts/README.md) — Secret generator, Certbot TLS bootstrap, backup, restore drill, deploy rollback, smoke tests
 
+## Repository Layout
+
+```text
+divistant-devops-test/
+├── .github/workflows/deploy.yml   # Parallel PR/main CI, GHCR push & SSH auto-rollback deploy
+├── backend/                       # NestJS 12 API, Prisma 7, PostgreSQL 17, Swagger, /metrics
+├── frontend/                      # React 19 + Vite 8 + Tailwind 4 Graphite Console SPA
+├── infra/
+│   ├── terraform/                 # VPC, SG, S3 (AES-256 + 14d lifecycle), IAM, EC2, EIP, Budgets
+│   └── ansible/                   # Idempotent Ubuntu 24.04 hardening, Docker, TLS & 02:00 UTC cron
+├── observability/                 # Nginx + Certbot, Prometheus + alerts, Loki, Alloy, Grafana
+├── scripts/                       # Bootstrap, TLS, S3 backup, isolated restore drill, deploy, smoke tests
+├── docs/                          # Compliance matrix, Task 1-5 runbooks, CLI reference & screenshots
+├── docker-compose.yml             # Single production stack orchestrating all 13 containers
+├── DESIGN.md                      # Graphite Console design tokens, UI adaptations & Stitch matrix
+└── .env.example                   # Non-secret environment variable template
+```
+
 ---
 
 ## Quick Verification & Deployment
@@ -99,10 +118,20 @@ npm ci && npm run prisma:generate && npm run typecheck && npm run test && npm ru
 cd ../frontend
 npm ci && npm run typecheck && npm run test && npm run build
 
-# Infrastructure validation
+# Infrastructure & script validation
 cd ../infra/terraform
 terraform fmt -check && terraform init -backend=false && terraform validate
+cd ../..
+bash -n scripts/*.sh
 ```
+
+### Local Full-Stack Docker Evaluation (Optional HTTP Mode)
+
+To run the complete 13-container production stack locally without Let's Encrypt TLS:
+
+1. Initialize local secrets inside `./.secrets` via [`scripts/init-secrets.sh`](scripts/init-secrets.sh) (`--dir ./.secrets --auto`).
+2. Copy `.env.example` to `.env` with `APP_DOMAIN=localhost`, `GRAFANA_DOMAIN=grafana.localhost`, `HTTP_PORT=8088`, `FORCE_HTTP=true`, `COOKIE_SECURE=false`.
+3. Start the stack with `docker compose up -d --build` and inspect `http://localhost:8088` and `http://grafana.localhost:8088`.
 
 ### AWS Production Bootstrap Summary
 

@@ -16,3 +16,14 @@ Production edge reverse proxy, TLS termination, metrics scraping, and centralize
 
 - Only `nginx` publishes ports (`80`, `443`) to the host; Prometheus (`9090`), Loki (`3100`), Alloy (`12345`), Grafana (`3000`), and all exporters remain strictly internal on `devnotes_net`.
 - Grafana and PostgreSQL Exporter credentials are mounted exclusively via Docker file secrets (`*_FILE` -> `/run/secrets/*`).
+
+```mermaid
+flowchart LR
+  Nginx["Nginx :80/:443 + :8081"] -->|"Metrics"| NExp["nginx-exporter"]
+  Targets["node + cadvisor + postgres-exporter + backend:3000/metrics"] --> Prom["Prometheus (15d)"]
+  NExp --> Prom
+  Logs["Container stdout (Nginx JSON, devnotes-api, Postgres)"] --> Alloy["Grafana Alloy"]
+  Alloy --> Loki["Loki (7d)"]
+  Prom --> Graf["Grafana (Auto-Provisioned Dashboards)"]
+  Loki --> Graf
+```
