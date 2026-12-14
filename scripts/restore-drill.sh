@@ -70,7 +70,7 @@ WORK_DIR="$(mktemp -d /tmp/devnotes-restore-drill-XXXXXX)"
 DRILL_PG="devnotes-restore-drill-pg-$$"
 
 cleanup() {
-  docker rm -f "$DRILL_PG" >/dev/null 2>&1 || true
+  docker rm -fv "$DRILL_PG" >/dev/null 2>&1 || true
   rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT
